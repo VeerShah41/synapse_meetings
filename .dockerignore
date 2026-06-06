@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+.git
+.github
+*.md
+.env
+.env.*
+prisma/*.db
+prisma/*.db-journal
+*.log
+.DS_Store
+.vscode
+.idea
+tests
