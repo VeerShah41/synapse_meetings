@@ -1,0 +1,114 @@
+// Prisma schema — Hintro Meeting Intelligence Service
+//
+// Datasource: SQLite (file-based, zero external dependencies).
+// SQLite has no native enum/array types, so:
+//   - enum-like fields (status, source, channel) are stored as TEXT and
+//     constrained at the application layer via Zod + TS string unions.
+//   - inherently document-shaped data (transcript segments, citations) is
+//     stored as JSON strings. These are always read as a unit alongside
+//     their parent row, so denormalising them is a deliberate, documented
+//     trade-off (see DECISIONS.md). Everything that must be *queried*
+//     (action items by status / assignee / meeting, reminders) is a
+//     first-class, indexed row.
+//
+// Swapping to Postgres for production is a one-line datasource change plus
+// upgrading the JSON columns to native `Json` / enums.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String // bcrypt hash
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  meetings    Meeting[]
+  actionItems ActionItem[]
+
+  @@map("users")
+}
+
+model Meeting {
+  id           String   @id @default(uuid())
+  title        String
+  participants String // JSON array of strings (emails / names)
+  meetingDate  DateTime
+  transcript   String // JSON array of { timestamp, speaker, text }
+  ownerId      String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  analysis    Analysis?
+  actionItems ActionItem[]
+
+  @@index([ownerId])
+  @@index([meetingDate])
+  @@map("meetings")
+}
+
+// One persisted analysis per meeting (latest analyze run overwrites).
+model Analysis {
+  id        String   @id @default(uuid())
+  meetingId String   @unique
+  summary   String // JSON: [{ text, citations: [{ timestamp }] }]
+  decisions String // JSON: [{ text, citations: [...] }]
+  followUps String // JSON: [{ text, citations: [...] }]
+  provider  String // which LLM engine produced it (e.g. "anthropic", "heuristic")
+  model     String?
+  createdAt DateTime @default(now())
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@map("analyses")
+}
+
+model ActionItem {
+  id        String    @id @default(uuid())
+  ownerId   String
+  meetingId String?
+  task      String
+  assignee  String?
+  status    String    @default("PENDING") // PENDING | IN_PROGRESS | COMPLETED
+  dueDate   DateTime?
+  citations String    @default("[]") // JSON: [{ timestamp }]
+  source    String    @default("MANUAL") // MANUAL | AI
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  meeting   Meeting?   @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  reminders Reminder[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([assignee])
+  @@index([meetingId])
+  @@index([dueDate])
+  @@map("action_items")
+}
+
+// Immutable audit log of every reminder the scheduler attempts to send.
+model Reminder {
+  id           String   @id @default(uuid())
+  actionItemId String
+  channel      String // slack | discord | telegram | console
+  status       String // SENT | FAILED
+  message      String
+  detail       String? // provider response or error message
+  createdAt    DateTime @default(now())
+
+  actionItem ActionItem @relation(fields: [actionItemId], references: [id], onDelete: Cascade)
+
+  @@index([actionItemId])
+  @@map("reminders")
+}
