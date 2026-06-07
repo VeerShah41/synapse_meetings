@@ -1,0 +1,42 @@
+# Render Blueprint — one-click deploy.
+# 1. Push this repo to GitHub.
+# 2. On Render: New + → Blueprint → pick this repo.
+# 3. Set the secret env vars (JWT_SECRET, candidate info, any LLM/notification keys).
+#
+# A small persistent disk is attached so the SQLite file survives deploys.
+services:
+  - type: web
+    name: hintro-meeting-intelligence
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npx prisma migrate deploy && npm run start
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: hintro-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:/data/prod.db
+      - key: CORS_ORIGIN
+        value: '*'
+      - key: LLM_PROVIDER
+        value: heuristic
+      - key: NOTIFICATION_CHANNEL
+        value: console
+      - key: REMINDER_ENABLED
+        value: 'true'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CANDIDATE_NAME
+        sync: false
+      - key: CANDIDATE_EMAIL
+        sync: false
+      - key: REPOSITORY_URL
+        sync: false
+      - key: DEPLOYED_URL
+        sync: false
