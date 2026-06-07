@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hintro · Meeting Intelligence</title>
+    <meta name="description" content="Capture meetings, generate grounded AI insights with citations, and stay on top of follow-ups." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a0b0f'/%3E%3Crect x='34' y='28' width='10' height='44' rx='3' fill='%237c5cff'/%3E%3Crect x='56' y='28' width='10' height='44' rx='3' fill='%2322d3ee'/%3E%3C/svg%3E" />
+    <style>
+      :root {
+        --bg: #0a0b0f;
+        --bg-soft: #0e1016;
+        --surface: #14161d;
+        --surface-2: #191c25;
+        --surface-3: #20232e;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.14);
+        --text: #e9ebf1;
+        --muted: #9aa1b2;
+        --faint: #6b7280;
+        --accent: #7c5cff;
+        --accent-2: #22d3ee;
+        --accent-soft: rgba(124, 92, 255, 0.14);
+        --success: #34d399;
+        --warn: #fbbf24;
+        --danger: #fb7185;
+        --radius: 16px;
+        --radius-sm: 10px;
+        --shadow: 0 20px 60px -20px rgba(0, 0, 0, 0.7);
+        --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        --sans: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: var(--sans);
+        background: radial-gradient(1200px 700px at 80% -10%, rgba(124, 92, 255, 0.16), transparent 60%),
+          radial-gradient(900px 600px at -10% 10%, rgba(34, 211, 238, 0.1), transparent 55%), var(--bg);
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.5;
+        min-height: 100vh;
+      }
+      a { color: inherit; }
+      button { font-family: inherit; cursor: pointer; }
+      ::selection { background: var(--accent-soft); }
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 8px; border: 2px solid var(--bg); }
+
+      /* ---- Top bar ---- */
+      header.nav {
+        position: sticky; top: 0; z-index: 30;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 14px clamp(16px, 4vw, 40px);
+        backdrop-filter: blur(14px);
+        background: rgba(10, 11, 15, 0.72);
+        border-bottom: 1px solid var(--border);
+      }
+      .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: -0.02em; }
+      .logo { width: 34px; height: 34px; border-radius: 10px; background: #0a0b0f; border: 1px solid var(--border-strong);
+        display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02); }
+      .logo span { display: inline-block; width: 4px; height: 16px; border-radius: 2px; margin: 0 1.5px; }
+      .logo .a { background: var(--accent); }
+      .logo .b { background: var(--accent-2); }
+      .brand small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+      .nav-links { display: flex; align-items: center; gap: 8px; }
+      .nav-links a, .pill {
+        font-size: 13px; color: var(--muted); text-decoration: none; padding: 7px 12px; border-radius: 999px;
+        border: 1px solid transparent; transition: 0.18s;
+      }
+      .nav-links a:hover { color: var(--text); background: var(--surface-2); border-color: var(--border); }
+      .who { display: flex; align-items: center; gap: 10px; }
+      .avatar { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #0a0b0f; }
+
+      /* ---- Layout ---- */
+      main { max-width: 1240px; margin: 0 auto; padding: clamp(20px, 4vw, 40px); }
+
+      /* ---- Hero / auth ---- */
+      .hero { text-align: center; padding: clamp(30px, 8vh, 90px) 0 40px; }
+      .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted);
+        background: var(--surface); border: 1px solid var(--border); padding: 6px 14px; border-radius: 999px; }
+      .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px rgba(52,211,153,0.16); }
+      h1 { font-size: clamp(32px, 6vw, 58px); line-height: 1.02; letter-spacing: -0.035em; margin: 22px 0 16px; font-weight: 800; }
+      h1 .grad { background: linear-gradient(115deg, var(--accent) 10%, var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .lede { color: var(--muted); font-size: clamp(15px, 2vw, 18px); max-width: 600px; margin: 0 auto 30px; }
+      .feature-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 26px; }
+      .feature-row .tag { font-size: 12.5px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 7px 13px; background: var(--surface); }
+
+      .card { background: linear-gradient(180deg, var(--surface), var(--bg-soft)); border: 1px solid var(--border);
+        border-radius: var(--radius); box-shadow: var(--shadow); }
+      .auth-card { max-width: 420px; margin: 8px auto 0; padding: 26px; }
+      .tabs { display: flex; gap: 4px; background: var(--surface-2); border: 1px solid var(--border); padding: 4px; border-radius: 12px; margin-bottom: 22px; }
+      .tabs button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 9px; border-radius: 9px; font-weight: 600; font-size: 13.5px; transition: 0.18s; }
+      .tabs button.active { background: var(--surface-3); color: var(--text); box-shadow: 0 1px 0 rgba(255,255,255,0.04); }
+
+      label { display: block; font-size: 12.5px; color: var(--muted); margin: 0 0 6px; font-weight: 500; }
+      input, textarea, select {
+        width: 100%; background: var(--bg-soft); border: 1px solid var(--border); color: var(--text);
+        border-radius: var(--radius-sm); padding: 11px 13px; font-size: 14px; font-family: inherit; transition: 0.18s; outline: none;
+      }
+      textarea { resize: vertical; min-height: 96px; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; }
+      input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+      .field { margin-bottom: 14px; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+        padding: 10px 16px; border-radius: var(--radius-sm); font-weight: 600; font-size: 13.5px; transition: 0.16s; white-space: nowrap;
+      }
+      .btn:hover { background: var(--surface-3); transform: translateY(-1px); }
+      .btn:active { transform: translateY(0); }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+      .btn.primary { background: linear-gradient(120deg, var(--accent), #6a4dff); border-color: transparent; color: #fff;
+        box-shadow: 0 10px 28px -12px var(--accent); }
+      .btn.primary:hover { box-shadow: 0 14px 34px -12px var(--accent); }
+      .btn.ghost { background: transparent; }
+      .btn.tiny { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+      .btn.block { width: 100%; }
+      .btn.accent2 { background: linear-gradient(120deg, var(--accent-2), #18b6cf); border-color: transparent; color: #04222a; }
+
+      /* ---- Workspace ---- */
+      .workspace { display: grid; grid-template-columns: 340px 1fr; gap: 22px; align-items: start; }
+      @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } }
+      .panel { padding: 18px; }
+      .panel h3 { margin: 0 0 14px; font-size: 14px; letter-spacing: -0.01em; display: flex; align-items: center; justify-content: space-between; }
+      .panel h3 .count { font-size: 11px; color: var(--faint); font-weight: 600; background: var(--surface-2); padding: 3px 8px; border-radius: 999px; }
+      .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); margin: 22px 0 10px; font-weight: 700; }
+
+      .mlist { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow: auto; padding-right: 4px; }
+      .mitem { text-align: left; width: 100%; border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; padding: 12px 13px; transition: 0.16s; }
+      .mitem:hover { border-color: var(--border-strong); transform: translateX(2px); }
+      .mitem.active { border-color: var(--accent); background: var(--accent-soft); }
+      .mitem .t { font-weight: 600; font-size: 13.5px; margin-bottom: 3px; }
+      .mitem .m { font-size: 11.5px; color: var(--faint); display: flex; gap: 8px; }
+
+      .empty { text-align: center; color: var(--faint); font-size: 13px; padding: 30px 10px; border: 1px dashed var(--border); border-radius: 12px; }
+
+      /* ---- Insights ---- */
+      .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+      .detail-head h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+      .meta-line { color: var(--muted); font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0 0; }
+      .meta-line b { color: var(--text); font-weight: 600; }
+
+      .itabs { display: flex; gap: 4px; margin: 20px 0 16px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+      .itabs button { border: 0; background: transparent; color: var(--muted); padding: 10px 14px; font-weight: 600; font-size: 13px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+      .itabs button.active { color: var(--text); border-color: var(--accent); }
+      .itabs .n { font-size: 10.5px; color: var(--faint); background: var(--surface-2); padding: 1px 7px; border-radius: 999px; margin-left: 6px; }
+
+      .insight { border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; padding: 14px 15px; margin-bottom: 10px; transition: 0.16s; }
+      .insight:hover { border-color: var(--border-strong); }
+      .insight p { margin: 0 0 10px; font-size: 14px; }
+      .cites { display: flex; flex-wrap: wrap; gap: 6px; }
+      .cite { font-family: var(--mono); font-size: 11px; color: var(--accent-2); background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.25);
+        padding: 3px 9px; border-radius: 999px; cursor: pointer; transition: 0.14s; }
+      .cite:hover { background: rgba(34,211,238,0.2); }
+
+      .ai-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+      .ai-item .who-chip { font-size: 11.5px; color: var(--muted); }
+
+      /* ---- Action items ---- */
+      .ai-card { border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; padding: 13px 14px; margin-bottom: 10px; }
+      .ai-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .ai-task { font-size: 14px; font-weight: 500; }
+      .ai-sub { font-size: 11.5px; color: var(--faint); margin-top: 5px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+      .src { font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+      .src.AI { color: var(--accent); background: var(--accent-soft); }
+      .src.MANUAL { color: var(--muted); background: var(--surface-3); }
+      .status-sel { width: auto; padding: 6px 10px; font-size: 12px; font-weight: 600; border-radius: 8px; }
+      .badge-over { font-size: 10px; font-weight: 700; color: var(--danger); background: rgba(251,113,133,0.12); border: 1px solid rgba(251,113,133,0.3); padding: 2px 8px; border-radius: 999px; }
+      .st-PENDING { color: var(--warn); }
+      .st-IN_PROGRESS { color: var(--accent-2); }
+      .st-COMPLETED { color: var(--success); }
+
+      /* ---- Reminders ---- */
+      .rem { font-family: var(--mono); font-size: 11.5px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; white-space: pre-wrap; background: var(--bg-soft); }
+      .rem .head { display: flex; justify-content: space-between; font-family: var(--sans); margin-bottom: 6px; }
+      .ok { color: var(--success); } .bad { color: var(--danger); }
+
+      /* ---- toast ---- */
+      #toasts { position: fixed; right: 18px; bottom: 18px; z-index: 100; display: flex; flex-direction: column; gap: 10px; }
+      .toast { background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--text); padding: 12px 16px; border-radius: 12px;
+        font-size: 13px; box-shadow: var(--shadow); animation: pop 0.25s ease; max-width: 340px; }
+      .toast.err { border-color: rgba(251,113,133,0.5); } .toast.ok { border-color: rgba(52,211,153,0.4); }
+      @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.25); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .hidden { display: none !important; }
+      .fade { animation: fade 0.3s ease; }
+      @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+      .transcript-seg { transition: background 0.4s; border-radius: 6px; padding: 2px 4px; }
+      .transcript-seg.flash { background: rgba(34,211,238,0.22); }
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .muted { color: var(--muted); } .mono { font-family: var(--mono); }
+      details > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="brand">
+        <span class="logo"><span class="a"></span><span class="b"></span></span>
+        <div>Hintro<small>Meeting Intelligence</small></div>
+      </div>
+      <nav class="nav-links">
+        <a href="/docs" target="_blank">API Docs</a>
+        <a href="/api/evaluation" target="_blank">Evaluation</a>
+        <a href="/health" target="_blank">Health</a>
+        <span id="whoami" class="who hidden">
+          <span class="avatar" id="avatar">?</span>
+          <button class="btn tiny ghost" id="logoutBtn">Sign out</button>
+        </span>
+      </nav>
+    </header>
+
+    <main>
+      <!-- AUTH VIEW -->
+      <section id="authView">
+        <div class="hero">
+          <span class="badge"><span class="dot"></span> Live · grounded AI with citations</span>
+          <h1>Turn conversations into<br /><span class="grad">accountable outcomes.</span></h1>
+          <p class="lede">
+            Store meeting transcripts, generate AI summaries, decisions and action items — every insight
+            cited back to the exact moment it was said. Track follow-ups and get reminded before they slip.
+          </p>
+          <div class="feature-row">
+            <span class="tag">Grounded citations</span>
+            <span class="tag">Overdue detection</span>
+            <span class="tag">Reminder scheduler</span>
+            <span class="tag">JWT auth</span>
+            <span class="tag">Unified API</span>
+          </div>
+        </div>
+
+        <div class="card auth-card fade">
+          <div class="tabs">
+            <button id="tabLogin" class="active">Sign in</button>
+            <button id="tabRegister">Create account</button>
+          </div>
+          <form id="authForm">
+            <div class="field" id="nameField" style="display:none">
+              <label>Name</label>
+              <input id="name" placeholder="Ada Lovelace" autocomplete="name" />
+            </div>
+            <div class="field">
+              <label>Email</label>
+              <input id="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+            </div>
+            <div class="field">
+              <label>Password</label>
+              <input id="password" type="password" placeholder="••••••••" autocomplete="current-password" minlength="8" required />
+            </div>
+            <button class="btn primary block" id="authSubmit" type="submit">Sign in</button>
+          </form>
+          <div style="text-align:center;margin-top:14px">
+            <button class="btn ghost tiny" id="demoBtn">⚡ Spin up a demo account</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- APP VIEW -->
+      <section id="appView" class="hidden">
+        <div class="workspace">
+          <!-- LEFT: meetings + create -->
+          <aside style="display:flex;flex-direction:column;gap:18px">
+            <div class="card panel">
+              <h3>Meetings <span class="count" id="mCount">0</span></h3>
+              <div class="mlist" id="meetingList"></div>
+            </div>
+            <div class="card panel">
+              <h3>New meeting</h3>
+              <form id="meetingForm">
+                <div class="field"><label>Title</label><input id="mTitle" placeholder="Sprint Planning" required /></div>
+                <div class="row">
+                  <div class="field"><label>Participants (comma emails)</label><input id="mParts" placeholder="a@x.com, b@x.com" required /></div>
+                  <div class="field"><label>Date</label><input id="mDate" type="datetime-local" required /></div>
+                </div>
+                <div class="field">
+                  <label>Transcript — <span class="mono">[mm:ss] Speaker: text</span></label>
+                  <textarea id="mTranscript" placeholder="00:10 John: We should launch next Friday."></textarea>
+                </div>
+                <div class="row">
+                  <button type="button" class="btn ghost tiny" id="sampleBtn">Load sample</button>
+                  <button class="btn primary" id="createMeetingBtn" type="submit">Create</button>
+                </div>
+              </form>
+            </div>
+          </aside>
+
+          <!-- RIGHT: detail -->
+          <div>
+            <div id="detailEmpty" class="card panel"><div class="empty">Select or create a meeting to see its intelligence.</div></div>
+
+            <div id="detail" class="hidden">
+              <div class="card panel fade">
+                <div class="detail-head">
+                  <div>
+                    <h2 id="dTitle"></h2>
+                    <div class="meta-line" id="dMeta"></div>
+                  </div>
+                  <button class="btn accent2" id="analyzeBtn">✨ Analyze meeting</button>
+                </div>
+
+                <div class="itabs" id="iTabs">
+                  <button data-tab="summary" class="active">Summary <span class="n" id="nSummary">0</span></button>
+                  <button data-tab="actions">Action items <span class="n" id="nActions">0</span></button>
+                  <button data-tab="decisions">Decisions <span class="n" id="nDecisions">0</span></button>
+                  <button data-tab="followups">Follow-ups <span class="n" id="nFollow">0</span></button>
+                  <button data-tab="transcript">Transcript</button>
+                </div>
+
+                <div id="tab-summary" class="tabpane"></div>
+                <div id="tab-actions" class="tabpane hidden"></div>
+                <div id="tab-decisions" class="tabpane hidden"></div>
+                <div id="tab-followups" class="tabpane hidden"></div>
+                <div id="tab-transcript" class="tabpane hidden"></div>
+              </div>
+
+              <!-- action items management -->
+              <div class="card panel" style="margin-top:18px">
+                <h3>Action item tracker <span class="count" id="aiCount">0</span></h3>
+                <form id="aiForm" class="grid-2" style="margin-bottom:14px">
+                  <div class="field" style="grid-column:1/3"><label>New task</label><input id="aiTask" placeholder="Prepare release notes" /></div>
+                  <div class="field"><label>Assignee</label><input id="aiAssignee" placeholder="Alice" /></div>
+                  <div class="field"><label>Due date</label><input id="aiDue" type="datetime-local" /></div>
+                  <button class="btn primary" id="addAiBtn" type="submit" style="grid-column:1/3">Add action item</button>
+                </form>
+                <div style="display:flex;gap:8px;margin-bottom:12px">
+                  <button class="btn tiny" id="filterAll">All</button>
+                  <button class="btn tiny ghost" id="filterOverdue">⏰ Overdue only</button>
+                </div>
+                <div id="actionList"></div>
+              </div>
+
+              <!-- reminders -->
+              <div class="card panel" style="margin-top:18px">
+                <h3>Reminders <button class="btn tiny accent2" id="runRemBtn">▶ Run reminder pass</button></h3>
+                <p class="muted" style="font-size:12.5px;margin:0 0 12px">
+                  The scheduler runs automatically in the background. Trigger a pass now to push overdue
+                  items through the external integration (<span class="mono" id="remChannel">…</span>).
+                </p>
+                <div id="remList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toasts"></div>
+
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = async (path, { method = 'GET', body, auth = true } = {}) => {
+          const headers = { 'content-type': 'application/json' };
+          const tok = localStorage.getItem('hintro_token');
+          if (auth && tok) headers.authorization = 'Bearer ' + tok;
+          const res = await fetch('/api' + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || json.success === false) {
+            const msg = json?.error?.message || ('Request failed (' + res.status + ')');
+            const det = json?.error?.details;
+            throw new Error(det ? msg + ' — ' + JSON.stringify(det) : msg);
+          }
+          return json.data;
+        };
+        const toast = (msg, kind = '') => {
+          const el = document.createElement('div');
+          el.className = 'toast ' + kind;
+          el.textContent = msg;
+          $('toasts').appendChild(el);
+          setTimeout(() => { el.style.opacity = '0'; el.style.transition = '0.3s'; setTimeout(() => el.remove(), 300); }, 3600);
+        };
+        const busy = (btn, on, label) => {
+          if (on) { btn.dataset.html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>' + (label || ''); }
+          else { btn.disabled = false; btn.innerHTML = btn.dataset.html; }
+        };
+        const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+        let state = { user: null, meetings: [], selected: null, analysis: null, actions: [], overdueOnly: false };
+
+        /* ---------------- AUTH ---------------- */
+        let mode = 'login';
+        const setMode = (m) => {
+          mode = m;
+          $('tabLogin').classList.toggle('active', m === 'login');
+          $('tabRegister').classList.toggle('active', m === 'register');
+          $('nameField').style.display = m === 'register' ? 'block' : 'none';
+          $('authSubmit').textContent = m === 'login' ? 'Sign in' : 'Create account';
+        };
+        $('tabLogin').onclick = () => setMode('login');
+        $('tabRegister').onclick = () => setMode('register');
+
+        $('authForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const btn = $('authSubmit');
+          busy(btn, true);
+          try {
+            const body = { email: $('email').value.trim(), password: $('password').value };
+            if (mode === 'register' && $('name').value.trim()) body.name = $('name').value.trim();
+            const data = await api('/auth/' + (mode === 'register' ? 'register' : 'login'), { method: 'POST', body, auth: false });
+            onAuthed(data);
+            toast('Welcome' + (data.user.name ? ', ' + data.user.name : '') + '!', 'ok');
+          } catch (err) { toast(err.message, 'err'); } finally { busy(btn, false); }
+        };
+
+        $('demoBtn').onclick = async () => {
+          const btn = $('demoBtn'); busy(btn, true, ' creating…');
+          try {
+            const rnd = Math.random().toString(36).slice(2, 8);
+            const data = await api('/auth/register', { method: 'POST', auth: false,
+              body: { email: 'demo_' + rnd + '@hintro.dev', password: 'demo-pass-123', name: 'Demo User' } });
+            onAuthed(data);
+            toast('Demo account ready — load a sample meeting!', 'ok');
+          } catch (err) { toast(err.message, 'err'); } finally { busy(btn, false); }
+        };
+
+        $('logoutBtn').onclick = () => { localStorage.removeItem('hintro_token'); location.reload(); };
+
+        function onAuthed(data) {
+          localStorage.setItem('hintro_token', data.token);
+          state.user = data.user;
+          $('authView').classList.add('hidden');
+          $('appView').classList.remove('hidden');
+          $('whoami').classList.remove('hidden');
+          const initials = (data.user.name || data.user.email || '?').slice(0, 1).toUpperCase();
+          $('avatar').textContent = initials;
+          $('remChannel').textContent = 'external integration';
+          loadMeetings();
+        }
+
+        /* ---------------- MEETINGS ---------------- */
+        async function loadMeetings() {
+          try {
+            const data = await api('/meetings?limit=50');
+            state.meetings = data;
+            $('mCount').textContent = data.length;
+            const list = $('meetingList');
+            if (!data.length) { list.innerHTML = '<div class="empty">No meetings yet.<br/>Create one →</div>'; return; }
+            list.innerHTML = data.map((m) => `
+              <button class="mitem ${state.selected === m.id ? 'active' : ''}" data-id="${m.id}">
+                <div class="t">${esc(m.title)}</div>
+                <div class="m"><span>${new Date(m.meetingDate).toLocaleDateString()}</span><span>· ${m.participants.length} people</span><span>· ${m.transcript.length} lines</span></div>
+              </button>`).join('');
+            list.querySelectorAll('.mitem').forEach((b) => (b.onclick = () => selectMeeting(b.dataset.id)));
+          } catch (err) { toast(err.message, 'err'); }
+        }
+
+        const SAMPLE = {
+          title: 'Sprint Planning',
+          parts: 'alice@example.com, bob@example.com',
+          transcript: [
+            '00:05 Bob: Welcome everyone, let us plan the next sprint.',
+            '00:10 John: We should launch next Friday.',
+            '00:20 Alice: I will prepare the release notes.',
+            '00:35 Bob: We decided to ship the new dashboard in this release.',
+            "00:50 Alice: I'll also follow up with design about the icons.",
+            '01:05 John: Let us revisit the pricing page in next meeting.',
+          ].join('\n'),
+        };
+        $('sampleBtn').onclick = () => {
+          $('mTitle').value = SAMPLE.title;
+          $('mParts').value = SAMPLE.parts;
+          $('mTranscript').value = SAMPLE.transcript;
+          const d = new Date(); d.setDate(d.getDate() - 2);
+          $('mDate').value = d.toISOString().slice(0, 16);
+        };
+
+        function parseTranscript(raw) {
+          const segs = [];
+          for (const line of raw.split('\n').map((l) => l.trim()).filter(Boolean)) {
+            const m = line.match(/^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s+([^:]+):\s*(.+)$/);
+            if (m) segs.push({ timestamp: m[1], speaker: m[2].trim(), text: m[3].trim() });
+          }
+          return segs;
+        }
+
+        $('meetingForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const btn = $('createMeetingBtn'); busy(btn, true);
+          try {
+            const transcript = parseTranscript($('mTranscript').value);
+            if (!transcript.length) throw new Error('Add at least one transcript line like "00:10 John: ..."');
+            const participants = $('mParts').value.split(',').map((s) => s.trim()).filter(Boolean);
+            const meeting = await api('/meetings', { method: 'POST', body: {
+              title: $('mTitle').value.trim(), participants,
+              meetingDate: new Date($('mDate').value).toISOString(), transcript } });
+            toast('Meeting created', 'ok');
+            $('meetingForm').reset();
+            await loadMeetings();
+            selectMeeting(meeting.id);
+          } catch (err) { toast(err.message, 'err'); } finally { busy(btn, false); }
+        };
+
+        async function selectMeeting(id) {
+          state.selected = id;
+          document.querySelectorAll('.mitem').forEach((b) => b.classList.toggle('active', b.dataset.id === id));
+          try {
+            const m = await api('/meetings/' + id);
+            state.analysis = m.analysis;
+            $('detailEmpty').classList.add('hidden');
+            $('detail').classList.remove('hidden');
+            $('detail').classList.remove('fade'); void $('detail').offsetWidth; $('detail').classList.add('fade');
+            $('dTitle').textContent = m.title;
+            $('dMeta').innerHTML = `<span><b>${new Date(m.meetingDate).toLocaleString()}</b></span>
+              <span>${m.participants.map(esc).join(', ')}</span>
+              <span>${m.transcript.length} segments</span>
+              ${m.analysis ? `<span>· analyzed by <b>${esc(m.analysis.provider)}</b></span>` : '<span class="muted">· not analyzed yet</span>'}`;
+            renderTranscript(m.transcript);
+            renderInsights();
+            loadActions();
+            loadReminders();
+            switchTab('summary');
+          } catch (err) { toast(err.message, 'err'); }
+        }
+
+        $('analyzeBtn').onclick = async () => {
+          if (!state.selected) return;
+          const btn = $('analyzeBtn'); busy(btn, true, ' analyzing…');
+          try {
+            const res = await api('/meetings/' + state.selected + '/analyze', { method: 'POST' });
+            state.analysis = res;
+            toast('Analysis complete (' + res.provider + ')', 'ok');
+            renderInsights();
+            await selectMeeting(state.selected);
+            switchTab('summary');
+          } catch (err) { toast(err.message, 'err'); } finally { busy(btn, false); }
+        };
+
+        /* ---------------- INSIGHTS ---------------- */
+        function citeChips(cites) {
+          if (!cites || !cites.length) return '';
+          return '<div class="cites">' + cites.map((c) => `<span class="cite" data-ts="${esc(c.timestamp)}">⏱ ${esc(c.timestamp)}</span>`).join('') + '</div>';
+        }
+        function wireCites(root) {
+          root.querySelectorAll('.cite').forEach((c) => (c.onclick = () => {
+            switchTab('transcript');
+            setTimeout(() => {
+              const seg = document.querySelector('.transcript-seg[data-ts="' + CSS.escape(c.dataset.ts) + '"]');
+              if (seg) { seg.scrollIntoView({ block: 'center', behavior: 'smooth' }); seg.classList.add('flash'); setTimeout(() => seg.classList.remove('flash'), 1400); }
+            }, 60);
+          }));
+        }
+        function insightList(items, emptyMsg) {
+          if (!items || !items.length) return `<div class="empty">${emptyMsg}</div>`;
+          return items.map((i) => `<div class="insight"><p>${esc(i.text)}</p>${citeChips(i.citations)}</div>`).join('');
+        }
+        function renderInsights() {
+          const a = state.analysis;
+          const counts = { summary: a?.summary?.length || 0, actions: a?.actionItems?.length || 0, decisions: a?.decisions?.length || 0, follow: a?.followUps?.length || 0 };
+          $('nSummary').textContent = counts.summary; $('nActions').textContent = counts.actions;
+          $('nDecisions').textContent = counts.decisions; $('nFollow').textContent = counts.follow;
+          const noAnalysis = '<div class="empty">No analysis yet — click <b>Analyze meeting</b> to generate grounded insights.</div>';
+          $('tab-summary').innerHTML = a ? insightList(a.summary, 'No summary points.') : noAnalysis;
+          $('tab-decisions').innerHTML = a ? insightList(a.decisions, 'No decisions detected.') : noAnalysis;
+          $('tab-followups').innerHTML = a ? insightList(a.followUps, 'No follow-ups suggested.') : noAnalysis;
+          $('tab-actions').innerHTML = a
+            ? (a.actionItems?.length
+                ? a.actionItems.map((i) => `<div class="insight"><div class="ai-item"><p style="margin:0">${esc(i.task)}</p><span class="who-chip">${i.assignee ? '→ ' + esc(i.assignee) : 'unassigned'}</span></div><div style="margin-top:10px">${citeChips(i.citations)}</div></div>`).join('')
+                : '<div class="empty">No action items extracted.</div>')
+            : noAnalysis;
+          document.querySelectorAll('.tabpane').forEach(wireCites);
+        }
+        function renderTranscript(segs) {
+          $('tab-transcript').innerHTML = '<div class="insight" style="font-family:var(--mono);font-size:12.5px;line-height:1.9">' +
+            segs.map((s) => `<div class="transcript-seg" data-ts="${esc(s.timestamp)}"><span style="color:var(--accent-2)">[${esc(s.timestamp)}]</span> <b>${esc(s.speaker)}:</b> ${esc(s.text)}</div>`).join('') + '</div>';
+        }
+        function switchTab(name) {
+          document.querySelectorAll('#iTabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+          ['summary', 'actions', 'decisions', 'followups', 'transcript'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+        }
+        $('iTabs').querySelectorAll('button').forEach((b) => (b.onclick = () => switchTab(b.dataset.tab)));
+
+        /* ---------------- ACTION ITEMS ---------------- */
+        async function loadActions() {
+          try {
+            const path = state.overdueOnly ? '/action-items/overdue' : '/action-items?meetingId=' + state.selected + '&limit=100';
+            let items = await api(path);
+            if (state.overdueOnly) items = items.filter((i) => i.meetingId === state.selected);
+            state.actions = items;
+            $('aiCount').textContent = items.length;
+            const list = $('actionList');
+            if (!items.length) { list.innerHTML = '<div class="empty">' + (state.overdueOnly ? 'No overdue items 🎉' : 'No action items yet.') + '</div>'; return; }
+            list.innerHTML = items.map((i) => `
+              <div class="ai-card">
+                <div class="ai-top">
+                  <div style="flex:1">
+                    <div class="ai-task">${esc(i.task)}</div>
+                    <div class="ai-sub">
+                      <span class="src ${i.source}">${i.source}</span>
+                      <span>${i.assignee ? '👤 ' + esc(i.assignee) : 'unassigned'}</span>
+                      ${i.dueDate ? '<span>📅 ' + new Date(i.dueDate).toLocaleDateString() + '</span>' : ''}
+                      ${i.isOverdue ? '<span class="badge-over">OVERDUE</span>' : ''}
+                      ${i.citations?.length ? '<span class="mono" style="color:var(--accent-2)">⏱ ' + i.citations.map((c) => esc(c.timestamp)).join(', ') + '</span>' : ''}
+                    </div>
+                  </div>
+                  <select class="status-sel st-${i.status}" data-id="${i.id}">
+                    ${['PENDING', 'IN_PROGRESS', 'COMPLETED'].map((s) => `<option value="${s}" ${s === i.status ? 'selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}
+                  </select>
+                </div>
+              </div>`).join('');
+            list.querySelectorAll('.status-sel').forEach((sel) => (sel.onchange = async () => {
+              try { await api('/action-items/' + sel.dataset.id + '/status', { method: 'PATCH', body: { status: sel.value } });
+                toast('Status updated', 'ok'); loadActions(); } catch (err) { toast(err.message, 'err'); }
+            }));
+          } catch (err) { toast(err.message, 'err'); }
+        }
+        $('aiForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const btn = $('addAiBtn'); busy(btn, true);
+          try {
+            if (!$('aiTask').value.trim()) throw new Error('Task is required');
+            const body = { task: $('aiTask').value.trim(), meetingId: state.selected };
+            if ($('aiAssignee').value.trim()) body.assignee = $('aiAssignee').value.trim();
+            if ($('aiDue').value) body.dueDate = new Date($('aiDue').value).toISOString();
+            await api('/action-items', { method: 'POST', body });
+            toast('Action item added', 'ok'); $('aiForm').reset(); loadActions();
+          } catch (err) { toast(err.message, 'err'); } finally { busy(btn, false); }
+        };
+        $('filterAll').onclick = () => { state.overdueOnly = false; $('filterAll').classList.remove('ghost'); $('filterOverdue').classList.add('ghost'); loadActions(); };
+        $('filterOverdue').onclick = () => { state.overdueOnly = true; $('filterOverdue').classList.remove('ghost'); $('filterAll').classList.add('ghost'); loadActions(); };
+
+        /* ---------------- REMINDERS ---------------- */
+        $('runRemBtn').onclick = async () => {
+          const btn = $('runRemBtn'); busy(btn, true, ' running…');
+          try {
+            const s = await api('/reminders/run', { method: 'POST' });
+            toast(`Reminder pass: ${s.sent} sent · ${s.skipped} skipped · ${s.failed} failed`, s.failed ? 'err' : 'ok');
+            loadReminders();
+          } catch (err) { toast(err.message, 'err'); } finally { busy(btn, false); }
+        };
+        async function loadReminders() {
+          try {
+            const items = await api('/reminders?limit=10');
+            const list = $('remList');
+            if (!items.length) { list.innerHTML = '<div class="empty">No reminders sent yet. Add an overdue action item, then run a pass.</div>'; return; }
+            list.innerHTML = items.map((r) => `<div class="rem"><div class="head">
+              <span class="${r.status === 'SENT' ? 'ok' : 'bad'}">${r.status} · ${esc(r.channel)}</span>
+              <span class="muted">${new Date(r.createdAt).toLocaleString()}</span></div>${esc(r.message)}</div>`).join('');
+          } catch (err) { /* reminders list is best-effort */ }
+        }
+
+        /* ---------------- BOOT ---------------- */
+        if (localStorage.getItem('hintro_token')) {
+          api('/auth/me').then((u) => onAuthed({ token: localStorage.getItem('hintro_token'), user: { email: u.email, name: '' } }))
+            .catch(() => localStorage.removeItem('hintro_token'));
+        }
+      })();
+    </script>
+  </body>
+</html>
